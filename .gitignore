@@ -1,0 +1,22 @@
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local environment settings
+.env
+.env.*
+!.env.example
+
+# Local database files
+*.db
+*.sqlite3
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+
+# macOS metadata
+.DS_Store
