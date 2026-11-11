@@ -9,3 +9,7 @@ class DocumentCreate(BaseModel):
 
     title: str = Field(min_length=1, max_length=120)
     text: str = Field(min_length=1, max_length=12000)
+
+
+class DocumentRead(DocumentCreate):
+    id: int
