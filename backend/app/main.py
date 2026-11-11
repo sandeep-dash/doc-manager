@@ -3,8 +3,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
 from .db import engine
-from .schemas import DocumentCreate, DocumentRead
-from .gemini import GeminiSummaryError, summarize_text
+from .schemas import DocumentAnswer, DocumentCreate, DocumentQuestion, DocumentRead
+from .gemini import GeminiError, answer_question, summarize_text
 
 app = FastAPI(title="Document Manager AI")
 
@@ -76,3 +76,15 @@ def create_document_summary(document_id: int) -> dict[str, int | str]:
         raise HTTPException(status_code=503, detail=str(error)) from error
 
     return {"document_id": document.id, "summary": summary}
+
+
+@app.post("/documents/{document_id}/ask")
+def ask_document(document_id: int, request: DocumentQuestion) -> DocumentAnswer:
+    document = get_document(document_id)
+
+    try:
+        answer = answer_question(document.text, request.question)
+    except GeminiError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+    return DocumentAnswer(document_id=document.id, answer=answer)

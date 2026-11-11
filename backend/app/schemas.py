@@ -13,3 +13,14 @@ class DocumentCreate(BaseModel):
 
 class DocumentRead(DocumentCreate):
     id: int
+
+
+class DocumentQuestion(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    question: str = Field(min_length=1, max_length=500)
+
+
+class DocumentAnswer(BaseModel):
+    document_id: int
+    answer: str
