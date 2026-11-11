@@ -4,6 +4,7 @@ from sqlalchemy.exc import OperationalError
 
 from .db import engine
 from .schemas import DocumentCreate, DocumentRead
+from .gemini import GeminiSummaryError, summarize_text
 
 app = FastAPI(title="Document Manager AI")
 
@@ -41,3 +42,37 @@ def database_health() -> dict[str, str]:
         ) from error
 
     return {"status": "ok", "database": database, "user": user}
+
+
+@app.get("/documents/{document_id}")
+def get_document(document_id: int) -> DocumentRead:
+    with engine.connect() as connection:
+        row = (
+            connection.execute(
+                text("""
+                SELECT id, title, text
+                FROM documents
+                WHERE id = :document_id
+                """),
+                {"document_id": document_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
+
+    if row is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    return DocumentRead.model_validate(row)
+
+
+@app.post("/documents/{document_id}/summary")
+def create_document_summary(document_id: int) -> dict[str, int | str]:
+    document = get_document(document_id)
+
+    try:
+        summary = summarize_text(document.text)
+    except GeminiSummaryError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+    return {"document_id": document.id, "summary": summary}
