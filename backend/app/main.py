@@ -1,7 +1,10 @@
+from json import dumps
+from typing import Literal
 from typing import Literal
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
+from .embeddings import EMBEDDING_MODEL, embed_document
 
 from .db import engine
 from .schemas import DocumentAnswer, DocumentCreate, DocumentQuestion, DocumentRead
@@ -18,16 +21,40 @@ def health() -> dict[str, str]:
 
 @app.post("/documents", status_code=201)
 def create_document(document: DocumentCreate) -> DocumentRead:
+    try:
+        embedding = embed_document(document.title, document.text)
+    except GeminiError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
     with engine.begin() as connection:
-        result = connection.execute(
-            text("""
+        row = (
+            connection.execute(
+                text("""
                 INSERT INTO documents (title, text)
                 VALUES (:title, :text)
                 RETURNING id, title, text
-                """),
-            document.model_dump(),
+            """),
+                document.model_dump(),
+            )
+            .mappings()
+            .one()
         )
-        return DocumentRead.model_validate(result.mappings().one())
+
+        connection.execute(
+            text("""
+                INSERT INTO document_embeddings (document_id, model_name, embedding)
+                VALUES (:document_id, :model_name, CAST(:embedding AS vector))
+            """),
+            {
+                "document_id": row["id"],
+                "model_name": EMBEDDING_MODEL,
+                "embedding": dumps(embedding),
+            },
+        )
+
+        saved_document = DocumentRead.model_validate(row)
+
+    return saved_document
 
 
 @app.get("/health/db")
