@@ -1,3 +1,4 @@
+from typing import Literal
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
@@ -5,7 +6,7 @@ from sqlalchemy.exc import OperationalError
 from .db import engine
 from .schemas import DocumentAnswer, DocumentCreate, DocumentQuestion, DocumentRead
 from .gemini import GeminiError, answer_question, summarize_text
-from .search import find_matching_document
+from .search import find_matching_document, find_semantic_document
 
 app = FastAPI(title="Document Manager AI")
 
@@ -73,7 +74,7 @@ def create_document_summary(document_id: int) -> dict[str, int | str]:
 
     try:
         summary = summarize_text(document.text)
-    except GeminiSummaryError as error:
+    except GeminiError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
 
     return {"document_id": document.id, "summary": summary}
@@ -92,13 +93,19 @@ def ask_document(document_id: int, request: DocumentQuestion) -> DocumentAnswer:
 
 
 @app.post("/ask")
-def ask_documents(request: DocumentQuestion) -> DocumentAnswer:
-    document = find_matching_document(request.question)
-
-    if document is None:
-        raise HTTPException(status_code=404, detail="No matching document found")
-
+def ask_documents(
+    request: DocumentQuestion,
+    search_mode: Literal["keyword", "semantic"] = "keyword",
+) -> DocumentAnswer:
     try:
+        if search_mode == "semantic":
+            document = find_semantic_document(request.question)
+        else:
+            document = find_matching_document(request.question)
+
+        if document is None:
+            raise HTTPException(status_code=404, detail="No matching document found")
+
         answer = answer_question(document.text, request.question)
     except GeminiError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
