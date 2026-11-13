@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AskDocument from "./AskDocument";
 
 type DocumentDetail = {
   id: number;
@@ -49,6 +50,7 @@ export default function DocumentDetails({
     <section>
       <h2>{detail.title}</h2>
       <p style={{ whiteSpace: "pre-wrap" }}>{detail.text}</p>
+      <AskDocument documentId={detail.id} />
     </section>
   );
 }
