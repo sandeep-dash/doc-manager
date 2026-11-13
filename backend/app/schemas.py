@@ -23,4 +23,6 @@ class DocumentQuestion(BaseModel):
 
 class DocumentAnswer(BaseModel):
     document_id: int
+    document_title: str
     answer: str
+    source_quote: str | None = None

@@ -1,14 +1,14 @@
 from json import dumps
 from typing import Literal
-from typing import Literal
+
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
-from .embeddings import EMBEDDING_MODEL, embed_document
 
 from .db import engine
-from .schemas import DocumentAnswer, DocumentCreate, DocumentQuestion, DocumentRead
+from .embeddings import EMBEDDING_MODEL, embed_document
 from .gemini import GeminiError, answer_question, summarize_text
+from .schemas import DocumentAnswer, DocumentCreate, DocumentQuestion, DocumentRead
 from .search import find_matching_document, find_semantic_document
 
 app = FastAPI(title="Document Manager AI")
@@ -112,11 +112,16 @@ def ask_document(document_id: int, request: DocumentQuestion) -> DocumentAnswer:
     document = get_document(document_id)
 
     try:
-        answer = answer_question(document.text, request.question)
+        answer, quote = answer_question(document.text, request.question)
     except GeminiError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
 
-    return DocumentAnswer(document_id=document.id, answer=answer)
+    return DocumentAnswer(
+        document_id=document.id,
+        document_title=document.title,
+        answer=answer,
+        source_quote=quote,
+    )
 
 
 @app.post("/ask")
@@ -133,8 +138,13 @@ def ask_documents(
         if document is None:
             raise HTTPException(status_code=404, detail="No matching document found")
 
-        answer = answer_question(document.text, request.question)
+        answer, quote = answer_question(document.text, request.question)
     except GeminiError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
 
-    return DocumentAnswer(document_id=document.id, answer=answer)
+    return DocumentAnswer(
+        document_id=document.id,
+        document_title=document.title,
+        answer=answer,
+        source_quote=quote,
+    )
