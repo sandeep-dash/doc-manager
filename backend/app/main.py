@@ -1,14 +1,20 @@
 from json import dumps
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
 from .db import engine
 from .embeddings import EMBEDDING_MODEL, embed_document
 from .gemini import GeminiError, answer_question, summarize_text
-from .schemas import DocumentAnswer, DocumentCreate, DocumentQuestion, DocumentRead
+from .schemas import (
+    DocumentAnswer,
+    DocumentCreate,
+    DocumentListItem,
+    DocumentQuestion,
+    DocumentRead,
+)
 from .search import find_matching_document, find_semantic_document
 
 app = FastAPI(title="Document Manager AI")
@@ -148,3 +154,26 @@ def ask_documents(
         answer=answer,
         source_quote=quote,
     )
+
+
+@app.get("/documents")
+def list_documents(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> list[DocumentListItem]:
+    with engine.connect() as connection:
+        rows = (
+            connection.execute(
+                text("""
+                SELECT id, title
+                FROM documents
+                ORDER BY id DESC
+                LIMIT :limit OFFSET :offset
+            """),
+                {"limit": limit, "offset": offset},
+            )
+            .mappings()
+            .all()
+        )
+
+    return [DocumentListItem.model_validate(row) for row in rows]

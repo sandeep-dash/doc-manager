@@ -26,3 +26,8 @@ class DocumentAnswer(BaseModel):
     document_title: str
     answer: str
     source_quote: str | None = None
+
+
+class DocumentListItem(BaseModel):
+    id: int
+    title: str
