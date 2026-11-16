@@ -7,7 +7,12 @@ type DocumentAnswer = {
   source_quote: string | null;
 };
 
-export default function AskDocument({ documentId }: { documentId: number }) {
+export default function AskDocument({ documentId }: { documentId?: number }) {
+  const endpoint =
+    documentId === undefined
+      ? "/api/ask?search_mode=semantic"
+      : `/api/documents/${documentId}/ask`;
+
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<DocumentAnswer | null>(null);
   const [isAsking, setIsAsking] = useState(false);
@@ -22,7 +27,7 @@ export default function AskDocument({ documentId }: { documentId: number }) {
     setResult(null);
 
     try {
-      const response = await fetch(`/api/documents/${documentId}/ask`, {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: trimmedQuestion }),
@@ -43,7 +48,11 @@ export default function AskDocument({ documentId }: { documentId: number }) {
 
   return (
     <section>
-      <h3>Ask this document</h3>
+      {documentId === undefined ? (
+        <h2>Ask across documents</h2>
+      ) : (
+        <h3>Ask this document</h3>
+      )}
 
       <form
         onSubmit={(event) => {

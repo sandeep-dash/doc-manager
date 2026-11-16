@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import DocumentDetails from "./DocumentDetails";
+import AskDocument from "./AskDocument";
 
 type DocumentListItem = {
   id: number;
@@ -46,6 +47,7 @@ export default function App() {
   return (
     <main>
       <h1>Document Manager AI</h1>
+      <AskDocument />
       <h2>Saved documents</h2>
 
       {error ? (
