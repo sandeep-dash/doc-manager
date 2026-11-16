@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import DocumentDetails from "./DocumentDetails";
 import AskDocument from "./AskDocument";
+import CreateDocument from "./CreateDocument";
 
 type DocumentListItem = {
   id: number;
@@ -44,10 +45,18 @@ export default function App() {
     return () => controller.abort();
   }, []);
 
+  function handleDocumentCreated({ id, title }: DocumentListItem) {
+    setDocuments((current) => [{ id, title }, ...(current ?? [])].slice(0, 20));
+    setSelectedDocumentId(id);
+  }
+
   return (
     <main>
       <h1>Document Manager AI</h1>
       <AskDocument />
+      {documents !== null && (
+        <CreateDocument onCreated={handleDocumentCreated} />
+      )}
       <h2>Saved documents</h2>
 
       {error ? (
