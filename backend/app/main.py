@@ -15,7 +15,11 @@ from .schemas import (
     DocumentQuestion,
     DocumentRead,
 )
-from .search import find_matching_document, find_semantic_document
+from .search import (
+    find_matching_document,
+    find_semantic_chunk,
+    find_semantic_document,
+)
 
 app = FastAPI(title="Document Manager AI")
 
@@ -133,10 +137,12 @@ def ask_document(document_id: int, request: DocumentQuestion) -> DocumentAnswer:
 @app.post("/ask")
 def ask_documents(
     request: DocumentQuestion,
-    search_mode: Literal["keyword", "semantic"] = "keyword",
+    search_mode: Literal["keyword", "semantic", "chunks"] = "keyword",
 ) -> DocumentAnswer:
     try:
-        if search_mode == "semantic":
+        if search_mode == "chunks":
+            document = find_semantic_chunk(request.question)
+        elif search_mode == "semantic":
             document = find_semantic_document(request.question)
         else:
             document = find_matching_document(request.question)

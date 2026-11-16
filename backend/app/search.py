@@ -59,3 +59,29 @@ def find_semantic_document(question: str) -> DocumentRead | None:
         )
 
     return DocumentRead.model_validate(row) if row is not None else None
+
+
+def find_semantic_chunk(question: str) -> DocumentRead | None:
+    query_vector = embed_question(question)
+
+    with engine.connect() as connection:
+        row = (
+            connection.execute(
+                text("""
+                    SELECT d.id, d.title, c.chunk_text AS text
+                    FROM document_chunks AS c
+                    JOIN documents AS d ON d.id = c.document_id
+                    WHERE c.model_name = :model_name
+                    ORDER BY c.embedding <=> CAST(:query_vector AS vector)
+                    LIMIT 1
+                """),
+                {
+                    "query_vector": dumps(query_vector),
+                    "model_name": EMBEDDING_MODEL,
+                },
+            )
+            .mappings()
+            .one_or_none()
+        )
+
+    return DocumentRead.model_validate(row) if row is not None else None
