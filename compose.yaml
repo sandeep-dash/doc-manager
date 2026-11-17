@@ -1,0 +1,31 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17
+    environment:
+      POSTGRES_DB: "${DOC_MANAGER_DB_NAME:?Set DOC_MANAGER_DB_NAME}"
+      POSTGRES_USER: "${DOC_MANAGER_DB_USER:?Set DOC_MANAGER_DB_USER}"
+      POSTGRES_PASSWORD: "${DOC_MANAGER_DB_PASSWORD:?Set DOC_MANAGER_DB_PASSWORD}"
+    volumes:
+      - doc_manager_pgdata:/var/lib/postgresql/data
+      - ./backend/enable_vector.sql:/docker-entrypoint-initdb.d/00-enable-vector.sql:ro
+      - ./backend/schema.sql:/docker-entrypoint-initdb.d/10-documents.sql:ro
+      - ./backend/vector_schema.sql:/docker-entrypoint-initdb.d/20-embeddings.sql:ro
+      - ./backend/chunk_schema.sql:/docker-entrypoint-initdb.d/30-chunks.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - ./backend/.env.compose:/app/.env:ro
+
+volumes:
+  doc_manager_pgdata:
