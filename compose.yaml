@@ -27,5 +27,12 @@ services:
     volumes:
       - ./backend/.env.compose:/app/.env:ro
 
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:5174:80"
+
 volumes:
   doc_manager_pgdata:
