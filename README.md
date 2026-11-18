@@ -61,3 +61,28 @@ curl -sS 'http://127.0.0.1:8000/ask?search_mode=chunks' \
 
 Expect two indexed chunks and an answer of **8:45 p.m.** with a quote from
 the guide. The `chunks` mode searches documents indexed by the script.
+
+## Run with Docker Compose
+
+Start Docker Desktop or Docker Engine with Compose. On a fresh checkout, run this from the repo root:
+
+```bash
+cp backend/compose.env.example backend/.env.compose
+```
+
+Set `DOC_MANAGER_DB_PASSWORD`, `DOC_MANAGER_GEMINI_API_KEY`, and
+`DOC_MANAGER_GEMINI_MODEL` in `backend/.env.compose`.
+
+Start React, FastAPI, and PostgreSQL:
+
+```bash
+docker compose --env-file backend/.env.compose up -d --build --wait
+```
+
+Open the [app](http://127.0.0.1:5174) or the [API docs](http://127.0.0.1:8001/docs).
+
+To stop the services:
+
+```bash
+docker compose --env-file backend/.env.compose stop
+```
