@@ -5,6 +5,7 @@ from dotenv import dotenv_values
 from google import genai
 from google.genai import errors
 from pydantic import BaseModel, ValidationError
+from google.genai._interactions import APITimeoutError
 
 NO_ANSWER = "The document does not say."
 
@@ -47,6 +48,8 @@ def _generate_text(prompt: str, *, output_schema: dict[str, Any] | None = None) 
                 **options,
             )
             generated_text = (response.output_text or "").strip()
+    except APITimeoutError as error:
+        raise GeminiError("The AI service timed out. Please try again.") from error
     except errors.APIError as error:
         raise GeminiError("Gemini could not generate a response.") from error
 
