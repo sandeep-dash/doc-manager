@@ -34,7 +34,15 @@ export default function AskDocument({ documentId }: { documentId?: number }) {
       });
 
       if (!response.ok) {
-        throw new Error(`Could not get an answer (HTTP ${response.status}).`);
+        const fallback = `Could not get an answer (HTTP ${response.status}).`;
+        const body: { detail?: unknown } | null = await response
+          .json()
+          .catch(() => null);
+
+        const detail = body?.detail;
+        throw new Error(
+          typeof detail === "string" && detail.trim() ? detail : fallback,
+        );
       }
 
       const data: DocumentAnswer = await response.json();
