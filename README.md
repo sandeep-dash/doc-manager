@@ -86,3 +86,16 @@ To stop the services:
 ```bash
 docker compose --env-file backend/.env.compose stop
 ```
+
+## Demo
+
+Doc Manager AI lets users ask questions across saved documents and
+verify the answers against the original text.
+
+**Question:** What time does Riverside Library open on weekdays?
+
+**Answer:** 11 a.m.
+
+**Source:** Riverside Library Hours
+
+> Riverside Library opens at 11 a.m. on weekdays.
