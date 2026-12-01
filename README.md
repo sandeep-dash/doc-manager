@@ -99,3 +99,17 @@ verify the answers against the original text.
 **Source:** Riverside Library Hours
 
 > Riverside Library opens at 11 a.m. on weekdays.
+
+## How document Q&A works
+
+```mermaid
+flowchart LR
+    UI[React frontend] -->|Question| API[FastAPI backend]
+    API -->|Search for relevant text| DB[PostgreSQL with pgvector]
+    API -->|Question and retrieved text| AI[Gemini]
+    API -->|Answer, source, and quote| UI
+```
+
+The backend uses vector search to find relevant document text, then
+passes that text to Gemini with the question. The UI shows the answer
+alongside the source and a supporting quote.
