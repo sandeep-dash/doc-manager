@@ -113,3 +113,12 @@ flowchart LR
 The backend uses vector search to find relevant document text, then
 passes that text to Gemini with the question. The UI shows the answer
 alongside the source and a supporting quote.
+
+## Evaluation
+
+All five checks in `backend/eval_rag.py` passed against the local app.
+They cover workshop and library opening hours, a rephrased question
+about Tuesday hours, an undocumented entry fee, and an off-topic question.
+
+These checks cover five specific cases. Broader evaluation would need
+more documents and questions.
